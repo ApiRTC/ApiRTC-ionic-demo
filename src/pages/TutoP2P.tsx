@@ -31,7 +31,7 @@ class TutoP2P extends Component {
 		connected: 'notconnected',
 		onCall: false,
 		userId: '',
-		calleeId: null,
+		calleeId: null as string | null,
 	};
 
 	ua: apiRTC.UserAgent | null = null;
@@ -40,7 +40,7 @@ class TutoP2P extends Component {
 	localStream: apiRTC.Stream | null = null;
 	applicationUUID: string = ''; // Your application UUID. Your application UUID need to be authorized on your account (https://cloud.apizee.com)
 
-	constructor(props) {
+	constructor(props: object) {
 		console.log('TutoP2P constructor');
 		super(props);
 	}
@@ -102,7 +102,7 @@ class TutoP2P extends Component {
 	}
 
 	setUAListeners() {
-		this.ua?.on('ccsConnectionStatus', event => {
+		this.ua?.on('ccsConnectionStatus', (event: { status: string }) => {
 		  	console.debug('ccsConnectionStatus : ', event);
 		  	switch (event.status) {
 				case 'connected':
@@ -131,20 +131,20 @@ class TutoP2P extends Component {
 	}
 
 	setCallListeners = () => {
-		this.currentCall?.on('localStreamAvailable', (stream) => {
+		this.currentCall?.on('localStreamAvailable', (stream: apiRTC.Stream) => {
 				console.log('localStreamAvailable');
 				this.localStream = stream;
 				stream.addInDiv('local-stream', 'local-media', {}, false);
 			})
-			.on('streamAdded', (stream) => {
+			.on('streamAdded', (stream: apiRTC.Stream) => {
 				console.log('streamAdded :', stream);
 				stream.addInDiv('remote-stream', 'remote-media-' + stream.getId(), {}, false);
 			})
-			.on('streamRemoved', (stream) => {
+			.on('streamRemoved', (stream: apiRTC.Stream) => {
 				console.log('streamRemoved :', stream);
 				stream.removeFromDiv('remote-stream', 'remote-media-' + stream.getId());
 			})
-			.on('userMediaError', (e) => {
+			.on('userMediaError', (e: { error: unknown }) => {
 				console.error('userMediaError detected : ', e);
 				console.error('userMediaError detected with error : ', e.error);
 			})
@@ -182,10 +182,10 @@ class TutoP2P extends Component {
 				this.setState({connected: 'connected'}); //This will enable render to display correct connexion status
 
 				session
-					.on('contactListUpdate', (updatedContacts) => {
+					.on('contactListUpdate', (updatedContacts: unknown) => {
 						console.log('contactListUpdate', updatedContacts);
 					})
-					.on('incomingCall', (invitation) => {
+					.on('incomingCall', (invitation: apiRTC.ReceivedCallInvitation) => {
 						invitation.accept().then((call) => {
 							this.currentCall = call;
 							this.setCallListeners();
@@ -278,7 +278,7 @@ class TutoP2P extends Component {
 			);
 		}
 
-		function renderApiRTCCnx(ctx) {
+		function renderApiRTCCnx(ctx: TutoP2P) {
 			if (ctx.state.connected === 'connected') {
 				return (
 					<IonText>

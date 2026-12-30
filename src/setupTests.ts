@@ -12,3 +12,15 @@ window.matchMedia = window.matchMedia || function() {
       removeListener: function() {}
   };
 };
+
+// jsdom has no media devices, and apiRTC reads them as soon as it is imported
+Object.defineProperty(navigator, 'mediaDevices', {
+  configurable: true,
+  value: {
+    getDisplayMedia: () => Promise.resolve({}),
+    getUserMedia: () => Promise.resolve({}),
+    enumerateDevices: () => Promise.resolve([]),
+    addEventListener: function() {},
+    removeEventListener: function() {}
+  }
+});

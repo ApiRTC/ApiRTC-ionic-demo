@@ -17,7 +17,7 @@ class TutoConf extends Component {
     connected: 'notconnected',
     onCall: false,
     userId: '',
-    roomName: null,
+    roomName: null as string | null,
     status: 'init',
     muted: false,
     mutedVideo: false,
@@ -105,9 +105,12 @@ class TutoConf extends Component {
     });
   }
 
-  updateDeviceList(mediaDevices) {
+  updateDeviceList(mediaDevices: apiRTC.MediaDeviceList | undefined) {
 
     console.log("updateDeviceList :", mediaDevices);
+    if (!mediaDevices) {
+      return;
+    }
     let i = 0;
 
     while (this.selectCamera?.firstChild) {
@@ -119,7 +122,7 @@ class TutoConf extends Component {
         const v = Object.values(mediaDevices.videoinput)[i];
         const option = document.createElement("ion-select-option");
         option.value = v.id;
-        option.textContent = v.label;
+        option.textContent = v.getLabel();
         this.selectCamera?.appendChild(option);
 
         if (this.selectCamera && i === 0) {
@@ -137,7 +140,7 @@ class TutoConf extends Component {
       const v = Object.values(mediaDevices.audioinput)[i];
       const option = document.createElement("ion-select-option");
       option.value = v.id;
-      option.textContent = v.label;
+      option.textContent = v.getLabel();
       this.selectMic?.appendChild(option);
 
       if (this.selectMic && i === 0) {
@@ -220,7 +223,7 @@ class TutoConf extends Component {
       this.setListenersOnDeviceSelect();
 
 //CODE FOR SELECT_MEDIA
-      this.ua.on("mediaDeviceChanged", (updatedContacts) => {
+      this.ua.on("mediaDeviceChanged", () => {
           console.log("mediaDeviceChanged");
           this.manageMediaDevices();
       });
@@ -228,7 +231,7 @@ class TutoConf extends Component {
 //CODE FOR SELECT_MEDIA
   }
 
-  createStream() {
+  createStream(): Promise<apiRTC.Stream | void> {
     console.log('createStream');
 
     if (this.localStream !== null) {
@@ -253,9 +256,9 @@ class TutoConf extends Component {
         },
     };
 
-    const callbacks = {};
-    callbacks.getStream = () => {
-      return new Promise((resolve, reject) => {
+    const callbacks = {
+      getStream: () => {
+      return new Promise<apiRTC.Stream>((resolve, reject) => {
         this.ua?.createStream(createStreamOptions)
           .then((stream) => {
             // Save local stream
@@ -273,12 +276,14 @@ class TutoConf extends Component {
               reject();
           });
       });
+      },
     };
 
     if (this.call !== null && this.call !== undefined) {
       //Switch the camera if call is ongoing
-      return this.call?.replacePublishedStream(null, callbacks)
-          .then((stream) => {
+      //null makes the library use callbacks.getStream, but its types only allow undefined
+      return this.call.replacePublishedStream(null as unknown as undefined, callbacks)
+          .then(() => {
               console.log('replacePublishedStream OK');
               //return stream;
           })
@@ -301,7 +306,7 @@ class TutoConf extends Component {
 
                 let options = {};
 
-                this.conversation?.publish(stream, options)
+                this.conversation?.publish(stream as apiRTC.Stream, options)
                   .then(() => {
                     this.localStreamIsPublished = true;
                     console.log('publish OK');
@@ -320,16 +325,16 @@ class TutoConf extends Component {
 
   setConversationListeners() {
 
-    this.conversation?.on('streamAdded', remoteStream => {
+    this.conversation?.on('streamAdded', (remoteStream: apiRTC.Stream) => {
       //setting remote stream video width to 300px
       remoteStream.addInDiv('remote-container', 'remote-media-' + remoteStream.streamId, { width: '300px'}, false);
     });
 
-    this.conversation?.on('streamRemoved', stream => {
+    this.conversation?.on('streamRemoved', (stream: apiRTC.Stream) => {
       stream.removeFromDiv('remote-container', 'remote-media-' + stream.streamId);
     });
 
-    this.conversation?.on('streamListChanged', streamInfo => {
+    this.conversation?.on('streamListChanged', (streamInfo: apiRTC.StreamInfo) => {
       if (
         streamInfo.listEventType === 'added' &&
         streamInfo.isRemote === true
@@ -344,7 +349,7 @@ class TutoConf extends Component {
       }
     });
 
-    this.conversation?.on('recordingAvailable', recordingInfo => {
+    this.conversation?.on('recordingAvailable', (recordingInfo: apiRTC.RecordingInfo) => {
       console.log('recordingInfo :', recordingInfo);
       console.log('recordingInfo.mediaURL :', recordingInfo.mediaURL);
     });
@@ -479,7 +484,7 @@ class TutoConf extends Component {
   };
 
   render() {
-    function renderApiRTCCnx(ctx) {
+    function renderApiRTCCnx(ctx: TutoConf) {
       if (ctx.state.connected === 'connected') {
         return (
           <IonRow>
@@ -510,7 +515,7 @@ class TutoConf extends Component {
       }
     }
 
-    function renderPicker(ctx) {
+    function renderPicker(ctx: TutoConf) {
       if (ctx.state.status === 'onCall') {
         return null;
       }
@@ -522,7 +527,7 @@ class TutoConf extends Component {
             value = {ctx.state.roomName}
             onIonChange={(e) => {
                 console.log('onIonChange e.detail.value:', e.detail.value);
-                ctx.state.roomName = e.detail.value;
+                ctx.state.roomName = e.detail.value ?? null;
                 //ctx.setState({roomName: e.detail.value});
               }
             }
@@ -534,7 +539,7 @@ class TutoConf extends Component {
       );
     }
 
-    function renderSelectDevice(ctx) {
+    function renderSelectDevice(ctx: TutoConf) {
       return (
         <IonItem>
           <IonRow>
@@ -546,7 +551,7 @@ class TutoConf extends Component {
       );
     }
 
-    function renderSelectMicDevice(ctx) {
+    function renderSelectMicDevice(ctx: TutoConf) {
       return (
         <IonItem>
           <IonRow>
@@ -558,7 +563,7 @@ class TutoConf extends Component {
       );
     }
 
-    function renderSelfView(ctx) {
+    function renderSelfView(ctx: TutoConf) {
       if (ctx.state.status !== 'onCall' && ctx.localStream === null) {
         return null;
       }
@@ -569,7 +574,7 @@ class TutoConf extends Component {
       );
     }
 
-    function renderRemoteView(ctx) {
+    function renderRemoteView(ctx: TutoConf) {
       if (ctx.state.status !== 'onCall') {
         return null;
       }
@@ -580,7 +585,7 @@ class TutoConf extends Component {
       );
     }
 
-    function renderMuteButton(ctx) {
+    function renderMuteButton(ctx: TutoConf) {
       if (ctx.state.muted === false) {
         return (
           <IonButton color='white' onClick={ctx.mute}>
@@ -595,7 +600,7 @@ class TutoConf extends Component {
       );
     }
 
-    function renderMuteVideoButton(ctx) {
+    function renderMuteVideoButton(ctx: TutoConf) {
       if (ctx.state.mutedVideo === false) {
         return (
           <IonButton color='white' onClick={ctx.muteVideo}>
@@ -610,7 +615,7 @@ class TutoConf extends Component {
       );
     }
 
-    function renderScreenShareButton(ctx) {
+    function renderScreenShareButton(ctx: TutoConf) {
 
       if (Capacitor.isNativePlatform()) {
         //Screensharing is not supported on mobile with ionic/Cordova
@@ -631,7 +636,7 @@ class TutoConf extends Component {
       );
     }
 
-    function renderCallsButtons(ctx) {
+    function renderCallsButtons(ctx: TutoConf) {
       if (ctx.state.status !== 'onCall') {
         return null;
       }
